@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Dimensions,
   FlatList,
   Image,
+  ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { Movie } from "../../types";
@@ -12,6 +14,7 @@ import MovieService from "../../services/MovieService";
 
 const MoviesScreen = () => {
   const [movies, setMovies] = useState<Movie[]>([]);
+  const firstTextRef = useRef(null);
   useEffect(() => {
     MovieService.fetchMovies().then((movies) => {
       setMovies(movies);
@@ -23,6 +26,33 @@ const MoviesScreen = () => {
       keyExtractor={(item) => item.id.toString()}
       renderItem={Item}
       numColumns={3}
+      StickyHeaderComponent={() => {
+        return (
+          <View>
+            <View
+              style={{
+                flexDirection: "row",
+                gap: 10,
+              }}
+            >
+              <TouchableOpacity ref={firstTextRef}>
+                <Text>Popular</Text>
+              </TouchableOpacity>
+              <Text>Now Playing</Text>
+              <Text>Upcoming</Text>
+              <Text>Top Rate</Text>
+            </View>
+            <View
+              style={{
+                height: 5,
+                width: 50,
+                borderRadius: 20,
+                backgroundColor: "green",
+              }}
+            />
+          </View>
+        );
+      }}
     />
   );
 };
