@@ -15,118 +15,18 @@ import MovieShimmerList from "./MovieShimmerList";
 import { useQuery } from "@tanstack/react-query";
 import MovieCard from "./MovieCard";
 import { useNavigation } from "@react-navigation/native";
+import { fetchDataWithPath } from "../services/api";
 
 export enum MovieSectionType {
   trending = "trending/movie/day",
   popularMovies = "movie/popular",
   popularTV = "tv/popular",
-  similar = "similar",
 }
-
-async function fetchMoviesWithType(type: MovieSectionType): Promise<Movie[]> {
-  if (type == MovieSectionType.trending) {
-    return fetchTrendingMovies();
-  } else if (type == MovieSectionType.popularMovies) {
-    return fetchPopular();
-  } else if (type == MovieSectionType.similar) {
-    return fetchSimilarMoviesorTv("movie", "id");
-  } else {
-    return freeToWatchMovies();
-  }
-}
-
-async function fetchPopular(): Promise<Movie[]> {
-  const response = await fetch(
-    `https://api.themoviedb.org/3/movie/popular?api_key=${process.env.EXPO_PUBLIC_API_KEY}`,
-    {
-      method: "GET",
-    }
-  );
-  if (response.ok) {
-    const json = await response.json();
-    const result = json as MovieResponse;
-    return result.results;
-  } else {
-    console.log(`Error ${response.status}`);
-    return [];
-  }
-}
-
-async function fetchTrendingMovies(): Promise<Movie[]> {
-  const response = await fetch(
-    `https://api.themoviedb.org/3/trending/movie/day?api_key=${process.env.EXPO_PUBLIC_API_KEY}`,
-    {
-      method: "GET",
-    }
-  );
-  if (response.ok) {
-    const json = await response.json();
-    const result = json as MovieResponse;
-    return result.results;
-  } else {
-    console.log(`Error ${response.status}`);
-    return [];
-  }
-}
-
-async function freeToWatchMovies(): Promise<Movie[]> {
-  const response = await fetch(
-    `https://api.themoviedb.org/3/tv/popular?api_key=${process.env.EXPO_PUBLIC_API_KEY}`,
-    {
-      method: "GET",
-    }
-  );
-  if (response.ok) {
-    const json = await response.json();
-    const result = json as MovieResponse;
-    return result.results;
-  } else {
-    console.log(`Error ${response.status}`);
-    return [];
-  }
-}
-
-async function fetchSimilarMoviesorTv(
-  type: string,
-  id: string
-): Promise<Movie[]> {
-  const response = await fetch(
-    `https://api.themoviedb.org/3/${type}/${id}/similar?api_key=${process.env.EXPO_PUBLIC_API_KEY}`,
-    {
-      method: "GET",
-    }
-  );
-  if (response.ok) {
-    const json = await response.json();
-    const result = json as MovieResponse;
-    return result.results;
-  } else {
-    console.log(`Error ${response.status}`);
-    return [];
-  }
-}
-
-type MovieState = {
-  movies: Record<MovieSectionType, Movie[]>;
-  setMovies: (type: MovieSectionType, movies: Movie[]) => Promise<void>;
-};
-
-// const useMoviesStore = create<MovieState>((set) => ({
-//   movies: {
-//     [MovieSectionType.trending]: [],
-//     [MovieSectionType.popularMovies]: [],
-//     [MovieSectionType.popularTV]: [],
-//   },
-//   setMovies: async (type: MovieSectionType, movies: Movie[]) => {
-//     set((state) => ({ movies: { ...state.movies, [type]: movies } }));
-//   },
-// }));
-
-type Props = {
+type MovieSectionListProps = {
   title: string;
-  type: MovieSectionType;
+  path: MovieSectionType;
 };
-const MovieSectionList = ({ title, type }: Props) => {
+const MovieSectionList = ({ title, path }: MovieSectionListProps) => {
   const navigation =
     useNavigation<NativeStackNavigationProp<StackParamsList>>();
   const {
@@ -134,8 +34,11 @@ const MovieSectionList = ({ title, type }: Props) => {
     error,
     data: movies,
   } = useQuery({
-    queryKey: ["fetchMovies", type],
-    queryFn: async () => fetchMoviesWithType(type),
+    queryKey: ["fetchMovies", path],
+    queryFn: async () => {
+      const movieResponse = await fetchDataWithPath(path);
+      return movieResponse.results;
+    },
   });
 
   if (error) {
@@ -148,7 +51,7 @@ const MovieSectionList = ({ title, type }: Props) => {
         <Text style={styles.title}>{title}</Text>
         <TouchableOpacity
           onPress={() =>
-            navigation.navigate("All", { title: title, type: type })
+            navigation.navigate("All", { title: title, type: path })
           }
         >
           <Text>See all</Text>
